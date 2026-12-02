@@ -77,6 +77,8 @@ Retain caps: 400 source lines per file, 80 per function and 800 per test file. N
 ## Architecture and design
 
 - Use the glossary: task, task tracker, step, attempt, session, slot and land have distinct meanings.
+- Task vocabulary (shelf constitution, "task system"): the tracker (beads/bd) is one implementation of the task system. Code,
+  contracts, docs and messages say "task"; the word "bead" appears only inside the bd adapter. New code obeys this now.
 - Land is one application operation (`land.land`) shared by the CLI, a round and the dashboard's reads. A round runs it only
   under the profile's `land: auto` (read from Git at origin's `main`; `manual` is the default), one task per round; a refusal
   about the task's change holds it with the typed cause, so the same refusal is never tried again each round. The factory
