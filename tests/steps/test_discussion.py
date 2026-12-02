@@ -61,7 +61,7 @@ def collector(client: Threads, con: sqlite3.Connection) -> Discussion:
         assert not con.in_transaction
         return read_discussion(task, TaskBinding(task.reference.scope, Path(root)), client)
 
-    return Discussion(read, HoldStore(lambda: con).latest, inspect)
+    return Discussion(read, HoldStore(lambda: con).latest, inspect, HoldStore(lambda: con).last_start)
 
 
 @pytest.mark.parametrize("step", ["plan", "implement"])
@@ -278,6 +278,8 @@ def test_repeat_refreshes_discussion_and_preserves_feedback(
 
 
 def test_generated_hold_is_retained_in_input_but_only_owner_prose_changes_digest(factory: sqlite3.Connection) -> None:
+    attempt(factory, "previous", task="tl-1")
+    held(factory, "previous", "previous", now=1794564000.0)
     client = Threads([Bead("tl-1")], {"tl-1": [Comment("owner", "Decision", AT)]})
     operation = collector(client, factory)
     before = operation.for_task(TASK.reference, "/tracker")
@@ -329,3 +331,59 @@ def test_failed_repeat_collection_preserves_attempt_reservation_and_never_launch
     assert isinstance(result, Failed) and result.reason == "input" and "tl-linked" in result.detail
     assert registered.execute("SELECT * FROM reservation").fetchall() == before
     assert registered.execute("SELECT count(*) FROM attempt").fetchone() == (1,)
+
+
+STARTED = 1794571200.0 + 60  # a minute after AT: the task's latest attempt started after every comment below
+OWNER = Comment("owner", "Old decision", AT)
+ENGINE = Comment("taskloop", "taskloop hold: failed:needs_owner\nThe agent explained...", AT)
+
+
+def taken(con: sqlite3.Connection, *, failed: bool) -> None:
+    attempt(con, "previous", task="tl-1")
+    con.execute("UPDATE attempt SET admitted_at=? WHERE attempt_id='previous'", (STARTED,))
+    if failed:
+        held(con, "previous", "previous", now=STARTED + 1)
+
+
+def test_attempt_after_no_failure_and_no_new_owner_comment_reads_no_comments(factory: sqlite3.Connection) -> None:
+    taken(factory, failed=False)
+    client = Threads([Bead("tl-1")], {"tl-1": [OWNER, ENGINE]})
+    text = collector(client, factory).for_task(TASK.reference, "/tracker").text
+    assert "No comments." in text and "Old decision" not in text and "taskloop hold" not in text
+
+
+def test_owner_comment_newer_than_the_last_start_is_read_without_a_failure(factory: sqlite3.Connection) -> None:
+    taken(factory, failed=False)
+    new = Comment("owner", "Fresh answer", "2026-11-13T12:02:00Z")
+    unreadable = Comment("owner", "Time unreadable", "not a time")
+    client = Threads([Bead("tl-1")], {"tl-1": [OWNER, ENGINE, new, unreadable]})
+    text = collector(client, factory).for_task(TASK.reference, "/tracker").text
+    assert "Fresh answer" in text and "Time unreadable" in text
+    assert "Old decision" not in text and "taskloop hold" not in text
+
+
+def test_attempt_after_a_failure_reads_every_comment_including_the_engines(factory: sqlite3.Connection) -> None:
+    taken(factory, failed=True)
+    new = Comment("owner", "Fresh answer", "2026-11-13T12:02:00Z")
+    client = Threads([Bead("tl-1")], {"tl-1": [OWNER, ENGINE, new]})
+    text = collector(client, factory).for_task(TASK.reference, "/tracker").text
+    assert "Old decision" in text and "Fresh answer" in text and "taskloop hold" in text
+
+
+def test_the_digest_does_not_depend_on_which_comments_an_attempt_reads(factory: sqlite3.Connection) -> None:
+    client = Threads([Bead("tl-1")], {"tl-1": [OWNER]})
+    operation = collector(client, factory)
+    first = operation.for_task(TASK.reference, "/tracker")
+    taken(factory, failed=False)
+    later = operation.for_task(TASK.reference, "/tracker")
+    assert "Old decision" in first.text and "Old decision" not in later.text and first.digest == later.digest
+
+
+def test_engine_comments_are_trimmed_before_an_owner_comment_and_an_oversized_owner_comment_fails(factory: sqlite3.Connection) -> None:
+    taken(factory, failed=True)
+    huge = Comment("taskloop", "taskloop hold: " + "x" * MAX_BYTES, AT)
+    text = collector(Threads([Bead("tl-1")], {"tl-1": [OWNER, huge]}), factory).for_task(TASK.reference, "/tracker").text
+    assert "Old decision" in text and "xxxx" not in text
+    oversized = Comment("owner", "y" * MAX_BYTES, AT)
+    with pytest.raises(InputError):
+        collector(Threads([Bead("tl-1")], {"tl-1": [oversized]}), factory).for_task(TASK.reference, "/tracker")

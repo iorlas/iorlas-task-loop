@@ -8,7 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, TypeAdapter, Validati
 
 from taskloop.attempt_reads import StoreUnavailable
 from taskloop.frame_markers import CONTEXT, DISCUSSION
-from taskloop.hold_store import HoldRow
+from taskloop.hold_store import HoldRow, LastStart
 from taskloop.input_context import InputError
 from taskloop.task import TaskInspection, TaskInspectionError, TaskReference
 from taskloop.task_content import TaskContentDigest, digest
@@ -70,11 +70,25 @@ def empty(task: TaskInspection, _root: str) -> DiscussionSnapshot:
     return DiscussionSnapshot(text=frame(["No tracker discussion."]), digest=digest(task, ()))
 
 
+def selected(sources: tuple[DiscussionSource, ...], last: LastStart | None) -> tuple[DiscussionSource, ...]:
+    """The comments an attempt reads. The engine's own comments only after a failure (the task's latest attempt held); an
+    owner comment only when newer than that attempt's start (all of them for a task never taken, and any whose time is unreadable)."""
+    if last is not None and last.held:
+        return sources
+    return tuple(source.model_copy(update={"comments": tuple(each for each in source.comments if _new(each, last))}) for source in sources)
+
+
+def _new(comment: DiscussionComment, last: LastStart | None) -> bool:
+    at = comment.timestamp
+    return not comment.generated and (last is None or at is None or at.timestamp() > last.at)
+
+
 @dataclass(frozen=True)
 class Discussion:
     read: ReadDiscussion
     latest_hold: Callable[[TaskReference], HoldRow | None]
     tasks: Callable[[str, str, str], TaskInspection]
+    last_start: Callable[[TaskReference], LastStart | None]
 
     def collect(self, task: TaskInspection, root: str) -> DiscussionSnapshot:
         linked = {link.reference for link in task.dependencies if link.reference != task.reference}
@@ -83,8 +97,10 @@ class Discussion:
         try:
             hold = self.latest_hold(task.reference)
             sources = self.read(task, root)
-            evidence = digest(task, sources)
-            return DiscussionSnapshot(text=render(sources, task.reference.task_id, hold), digest=evidence)
+            evidence = digest(task, sources)  # the task's whole owner discussion, whatever this attempt reads of it
+            return DiscussionSnapshot(
+                text=_fitted(selected(sources, self.last_start(task.reference)), task.reference.task_id, hold), digest=evidence
+            )
         except (TaskInspectionError, ValidationError, StoreUnavailable, UnicodeError) as error:
             raise InputError(f"Discussion for {task.reference.task_id} unavailable: {error}") from error
 
@@ -94,6 +110,15 @@ class Discussion:
         except TaskInspectionError as error:
             raise InputError(f"Discussion for {reference.task_id} unavailable: {error}") from error
         return self.collect(task, root)
+
+
+def _fitted(sources: tuple[DiscussionSource, ...], own: str, hold: HoldRow | None) -> str:
+    """The engine's comments are trimmed before an owner comment is ever dropped; an owner comment too large to fit fails loudly."""
+    try:
+        return render(sources, own, hold)
+    except InputError:
+        owner = tuple(each.model_copy(update={"comments": tuple(c for c in each.comments if not c.generated)}) for each in sources)
+        return render(owner, own, hold)
 
 
 def render(sources: tuple[DiscussionSource, ...], own: str, hold: HoldRow | None) -> str:

@@ -98,6 +98,13 @@ class HoldRow(Value):
         return reason(self.event)
 
 
+class LastStart(Value):
+    """The task's latest agent attempt: when it was admitted and whether it ended in a hold (a failure)."""
+
+    at: float
+    held: bool
+
+
 @dataclass(frozen=True)
 class Uncleared:
     """A hold whose task was taken again; `held_again`: the task's current attempt has its own hold (it owns `held`)."""
@@ -147,6 +154,16 @@ class HoldStore(StoreConnection):
                 (task.scope.adapter, task.scope.backlog, task.task_id),
             ).fetchone()
         return None if found is None else _row(found)
+
+    def last_start(self, task: TaskReference) -> LastStart | None:
+        """The task's latest attempt (highest `seq`), or None when it was never taken."""
+        with self._connection() as con:
+            found = con.execute(
+                """SELECT p.admitted_at,EXISTS (SELECT 1 FROM task_hold h WHERE h.attempt_id=p.attempt_id) FROM attempt p
+             WHERE p.adapter=? AND p.backlog=? AND p.task_id=? ORDER BY p.seq DESC LIMIT 1""",
+                (task.scope.adapter, task.scope.backlog, task.task_id),
+            ).fetchone()
+        return None if found is None else LastStart(at=stored_real(found[0]), held=bool(as_int(found[1])))
 
     def of_attempts(self, ids: tuple[str, ...]) -> dict[str, HoldRow]:
         """The holds of the given agent attempts, by attempt id (one query for a listing; absent ids have none)."""

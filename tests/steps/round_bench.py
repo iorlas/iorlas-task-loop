@@ -225,7 +225,9 @@ class Factory:
             self.files,
             environment=environment,
             source_preparation=preparation,
-            discussion=Discussion(lambda _task, _root: (), HoldStore(lambda: self.con).latest, self.tracker.inspect).for_task,
+            discussion=Discussion(
+                lambda _task, _root: (), HoldStore(lambda: self.con).latest, self.tracker.inspect, HoldStore(lambda: self.con).last_start
+            ).for_task,
         )
         found = attempts.execute(key, ENTRY, lambda: ClaimWord.HELD)
         self.ran.append(f"{found.status}:{found.reason}")

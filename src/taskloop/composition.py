@@ -330,7 +330,7 @@ def adopt_slots(database: Path, checkout: Path, root: Path, count: int, git: Slo
 
 def open_discussion(database: Path, store: Store) -> Discussion:
     holds = HoldStore(lambda: store.shared_rw(database), store.begin_immediate)
-    return Discussion(tracker_discussion, holds.latest, inspect_tracker_task)
+    return Discussion(tracker_discussion, holds.latest, inspect_tracker_task, holds.last_start)
 
 
 def open_admission(database: Path, artifacts: Path, views: GitViews, store: Store | None = None) -> AttemptAdmission:
