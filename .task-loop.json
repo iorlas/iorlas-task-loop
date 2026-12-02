@@ -1,23 +1,10 @@
 {
-  "setup": [
-    [
-      "just",
-      "bootstrap"
+  "slots": {
+    "setup": ["just", "bootstrap"]
+  },
+  "engine": {
+    "checks": [
+      {"id": "check", "argv": ["just", "check"], "group": "tests", "run": "gate", "wall_min": 30}
     ]
-  ],
-  "checks": [
-    {
-      "name": "check",
-      "argv": [
-        "just",
-        "check"
-      ],
-      "timeout": 1800
-    }
-  ],
-  "required": [
-    "check"
-  ],
-  "target": "main",
-  "land": "auto"
+  }
 }
