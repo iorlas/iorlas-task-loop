@@ -137,6 +137,7 @@ or additional design authority. Prototype documents describe historical experime
 | [architecture-review/readme-direction.md](architecture-review/readme-direction.md) | Proposed database-library direction | design |
 | [architecture-review/sample-system-storage.md](architecture-review/sample-system-storage.md) | storage | current date: 2026-11-13 read_when: before touching SQL, a store module, a transaction, factory.db, or a row type owns: src/taskloop/*/store.py, factory.db schema fragments, sqlite-store… |
 | [architecture-review/slices.py](architecture-review/slices.py) | slices — supporting artifact | evidence: review/prototype script; not installed runtime or gate |
+| [architecture-vertical.md](architecture-vertical.md) | Architecture review: vertical stage packages (2026-11-06) | evidence |
 | [dashboard-ui.md](dashboard-ui.md) | Dashboard UI | built, slice 1 |
 | [dashboard-ux-review-1113.md](dashboard-ux-review-1113.md) | Dashboard drawer and status redesign: Opus UX review (2026-11-13) | proposal from a read-only consultant review of the live dashboard data and page code (no browser was opened, so nothing about looks or layout is verified) |
 | [dashboard/README.md](dashboard/README.md) | task-loop dashboard | design |
@@ -167,6 +168,8 @@ or additional design authority. Prototype documents describe historical experime
 | [self-hosting-trial-6.md](self-hosting-trial-6.md) | Self-hosting trial 6: do the trial 1-5 fixes hold on a real run? | evidence |
 | [self-hosting-trial.md](self-hosting-trial.md) | Self-hosting trial 1: one real task through plan, implement, checks and land | evidence |
 | [slot-grant.md](slot-grant.md) | Slot grant: deterministic prevention of the 2026-11-03 stall (design only) | design |
+| [slot-lifecycle-handoff.md](slot-lifecycle-handoff.md) | Handoff prompt for the next agent (slot lifecycle and adapter review) | evidence |
+| [slot-lifecycle.md](slot-lifecycle.md) | Slot lifecycle: one owner for prepare, verify and cleanup | evidence |
 | [slots-carve.md](slots-carve.md) | Slots carve plan (tl-e5t0.17, and the largest root cut left in tl-e5t0.40.6) | design |
 | [sqlite-store-plan.md](sqlite-store-plan.md) | One SQLite execution store: the plan (tl-sqd3.26 STORE) | design |
 | [stages.md](stages.md) | Stages and their handoffs: audit of night 1 and a redesign (2026-10-23) | evidence |
@@ -179,7 +182,9 @@ or additional design authority. Prototype documents describe historical experime
 | [tl-8bh9.13/files.tsv](tl-8bh9.13/files.tsv) | files — supporting artifact | evidence: dated per-file source review inventory |
 | [tl-8bh9.13/plan.md](tl-8bh9.13/plan.md) | Untouched-file and workflow gap analysis | evidence |
 | [tl-8bh9.14.1/plan.md](tl-8bh9.14.1/plan.md) | tl-8bh9.14.1: the repository profile reader (block B3) | built for this bounded successor slice |
+| [tl-8bh9.14.110/plan.md](tl-8bh9.14.110/plan.md) | Single-tenant assumptions: configuration and adapter boundaries | design: proposed, never implemented |
 | [tl-8bh9.14.113/plan.md](tl-8bh9.14.113/plan.md) | Docs and CLI consistency | built, with validation limited by this execution sandbox as recorded in As built |
+| [tl-8bh9.14.115/plan.md](tl-8bh9.14.115/plan.md) | Shelf reuse and repeated helpers | design: proposed, never implemented |
 | [tl-8bh9.14.119/adr-01-delivery-publication.md](tl-8bh9.14.119/adr-01-delivery-publication.md) | ADR 01: Delivery and publication | design decision record, extracted 2026-11-13 |
 | [tl-8bh9.14.119/adr-02-ready-task-selection.md](tl-8bh9.14.119/adr-02-ready-task-selection.md) | ADR 02: Ready-task selection | design decision record, extracted 2026-11-13 |
 | [tl-8bh9.14.119/adr-03-profile-change-approval.md](tl-8bh9.14.119/adr-03-profile-change-approval.md) | ADR 03: Profile-change approval | design decision record, extracted 2026-11-13 |
@@ -191,17 +196,26 @@ or additional design authority. Prototype documents describe historical experime
 | [tl-8bh9.14.119/adr-09-hierarchical-priority.md](tl-8bh9.14.119/adr-09-hierarchical-priority.md) | ADR 09: Hierarchical priority | design decision record, extracted 2026-11-13 |
 | [tl-8bh9.14.119/adr-10-factory-management-boundary.md](tl-8bh9.14.119/adr-10-factory-management-boundary.md) | ADR 10: Factory management boundary | design decision record, extracted 2026-11-13 |
 | [tl-8bh9.14.119/plan.md](tl-8bh9.14.119/plan.md) | Design documentation authority and decision records | built |
+| [tl-8bh9.14.120/plan.md](tl-8bh9.14.120/plan.md) | Evaluate pytest features and plugins | design: proposed, never implemented |
+| [tl-8bh9.14.122/plan.md](tl-8bh9.14.122/plan.md) | CLI output formats and shape-based defaults | design: proposed, never implemented |
+| [tl-8bh9.14.125/plan.md](tl-8bh9.14.125/plan.md) | Unexpected or unsafe state: agent handoff | design: proposed, never implemented |
 | [tl-8bh9.14.127/plan.md](tl-8bh9.14.127/plan.md) | Version check on restart | built following the owner's implementation request; original specification below. |
+| [tl-8bh9.14.129/plan.md](tl-8bh9.14.129/plan.md) | Resolve the storage documentation findings | design: proposed, never implemented |
 | [tl-8bh9.14.13/plan.md](tl-8bh9.14.13/plan.md) | Time since the agent's last command | built for the sidecar-to-stream replacement: `EvidenceFiles.last_command` delegates to `activity_file.command_time`, with contracts in `tests/steps/test_last_command.py` and… |
+| [tl-8bh9.14.130/plan.md](tl-8bh9.14.130/plan.md) | ADR count and hierarchy | design: proposed, never implemented |
 | [tl-8bh9.14.132/plan.md](tl-8bh9.14.132/plan.md) | Default backlog for step show and expose list hold causes | built for default backlog selection and hold-cause reads |
+| [tl-8bh9.14.135/plan.md](tl-8bh9.14.135/plan.md) | Reduce agent friction in factory steps | design: proposed, never implemented |
 | [tl-8bh9.14.156/plan.md](tl-8bh9.14.156/plan.md) | tl-8bh9.14.156: the factory at conventional locations | built; the cut-over ran 2026-11-13 (runbook below, as run) |
 | [tl-8bh9.14.160/plan.md](tl-8bh9.14.160/plan.md) | Per-step agent settings: harness, model, effort and captured access policy | built: machine config, immutable admission choices, three harness adapters; Claude/OpenCode enforcement preflight deferred |
+| [tl-8bh9.14.162/plan.md](tl-8bh9.14.162/plan.md) | Require a comment for human changes to a task's course | design: proposed, never implemented |
 | [tl-8bh9.14.6/live-smoke.md](tl-8bh9.14.6/live-smoke.md) | M2 live smoke: the check step in the rounds (owner-run, after S6e) | evidence |
 | [tl-8bh9.14.6/m2-smoke-findings.md](tl-8bh9.14.6/m2-smoke-findings.md) | M2 live smoke: findings (2026-11-11) | evidence |
 | [tl-8bh9.14.6/plan.md](tl-8bh9.14.6/plan.md) | tl-8bh9.14.6: the checks step (block B4, milestone M2) | built for S6a–S6e; sections 21–25 record the bounded slices |
+| [tl-8bh9.14.77/plan.md](tl-8bh9.14.77/plan.md) | Dissect the factory's prompts | design: proposed, never implemented |
 | [tl-8bh9.14.8/live-smoke.md](tl-8bh9.14.8/live-smoke.md) | M3 live smoke: land and close with `tl step land` (owner-run, after L5) | evidence |
 | [tl-8bh9.14.8/m3-smoke-findings.md](tl-8bh9.14.8/m3-smoke-findings.md) | M3 live smoke: findings (2026-11-12) | evidence |
 | [tl-8bh9.14.8/plan.md](tl-8bh9.14.8/plan.md) | tl-8bh9.14.8: land and close (block B6, milestone M3) | built for L0–L5; sections 25–29 record delivery and CLI behavior, with later trial repairs in sections 30–31 |
+| [tl-8bh9.14.85/plan.md](tl-8bh9.14.85/plan.md) | Small-model leak audit (revised plan) | design: proposed, never implemented |
 | [tl-8bh9.14.9/live-smoke.md](tl-8bh9.14.9/live-smoke.md) | M4 live smoke: holds and keep-awake in the unattended loop (owner- or authorized-agent-run, after H3 and K1) | evidence |
 | [tl-8bh9.14.9/m4-smoke-findings.md](tl-8bh9.14.9/m4-smoke-findings.md) | M4 live smoke: findings (2026-11-12) | evidence |
 | [tl-8bh9.14.9/plan.md](tl-8bh9.14.9/plan.md) | tl-8bh9.14.9: questions and holds, and the rest of the unattended loop (block B7 with B11 and B13, milestone M4) | built for H1–H3 and K1 (sections 24–27), and G1/G2 (section 14, including the later timeout implementation) |
